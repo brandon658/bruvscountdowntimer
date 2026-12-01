@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script>
+    // Password gate: stay locked until this device has entered the right code
+    try { if (localStorage.getItem('bruvs-unlocked') !== '1') document.documentElement.classList.add('locked'); }
+    catch { document.documentElement.classList.add('locked'); }
+  </script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>The Bruvs · Countdown</title>
+  <meta name="description" content="Days till we see each other! Thursday, December 17, 2026 at 10:15 AM Pacific." />
+  <link rel="icon" type="image/png" sizes="32x32" href="brand_assets/favicon-32.png" />
+  <link rel="icon" type="image/png" sizes="512x512" href="brand_assets/favicon-512.png" />
+  <link rel="apple-touch-icon" href="brand_assets/apple-touch-icon.png" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400&family=Josefin+Sans:wght@400;600;700&family=Caveat:wght@600&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            // Brand colors sampled from the logo, plus tints derived from them
+            ink:   { DEFAULT: '#353D35', 700: '#2A312A', 500: '#4E584E', 300: '#8A938A', 100: '#D9DCD7' },
+            paper: { DEFAULT: '#EFEDED', 50: '#F7F6F5', 200: '#E4E2E0' },
+          },
+          fontFamily: {
+            display: ['Fraunces', 'Georgia', 'serif'],
+            sans: ['"Josefin Sans"', 'system-ui', 'sans-serif'],
+            hand: ['Caveat', 'cursive'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    :root {
+      --ink: 53 61 53;
+      --spring: cubic-bezier(.34, 1.56, .64, 1);
+      --s1: 0.5rem; --s2: 1rem; --s3: 1.5rem; --s4: 2.5rem; --s5: 4rem;
+    }
+    html { height: 100%; background-color: #EFEDED; }
+    /* Phones: everything fits on one screen, so don't let the page scroll or bounce */
+    @media (max-width: 639px) {
+      html, body { overflow: hidden; overscroll-behavior: none; height: 100%; }
+    }
+    body { min-height: 100%; background-repeat: no-repeat; }
+    body {
+      background-color: #EFEDED;
+      background-image:
+        radial-gradient(60rem 40rem at 15% -10%, rgb(255 255 255 / .75), transparent 60%),
+        radial-gradient(50rem 35rem at 110% 110%, rgb(var(--ink) / .10), transparent 60%),
+        radial-gradient(30rem 30rem at 85% 10%, rgb(var(--ink) / .05), transparent 70%);
+      line-height: 1.7;
+    }
+    .grain {
+      position: fixed; inset: 0; pointer-events: none; z-index: 1; opacity: .35; mix-blend-mode: multiply;
+      background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.21  0 0 0 0 0.24  0 0 0 0 0.21  0 0 0 .55 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+    }
+    .tile {
+      background: linear-gradient(180deg, #F7F6F5 0%, #F1EFEE 100%);
+      box-shadow:
+        0 1px 0 rgb(255 255 255 / .9) inset,
+        0 1px 2px rgb(var(--ink) / .06),
+        0 8px 18px -6px rgb(var(--ink) / .10),
+        0 28px 48px -20px rgb(var(--ink) / .16);
+    }
+    .num { font-variant-numeric: tabular-nums; letter-spacing: -0.03em; font-optical-sizing: auto; }
+    .tick { animation: tick .55s var(--spring); }
+    @keyframes tick {
+      0%   { transform: translateY(-14%); opacity: 0; }
+      100% { transform: translateY(0);    opacity: 1; }
+    }
+    .rise { opacity: 0; transform: translateY(14px); animation: rise .9s var(--spring) forwards; }
+    /* Drawing + photos only fade in, so they never shift position */
+    .fade-in { opacity: 0; animation: fade-in .8s ease forwards; }
+    @keyframes fade-in { to { opacity: 1; } }
+    @keyframes rise { to { opacity: 1; transform: none; } }
+    .btn { transition: transform .35s var(--spring), opacity .2s ease; }
+    .btn:hover { transform: translateY(-2px); }
+    .btn:active { transform: translateY(0) scale(.97); }
+    .btn:focus-visible { outline: 2px solid #353D35; outline-offset: 4px; }
+    .polaroid {
+      box-shadow:
+        0 1px 2px rgb(var(--ink) / .10),
+        0 10px 20px -8px rgb(var(--ink) / .18),
+        0 30px 60px -24px rgb(var(--ink) / .28);
+    }
+    /* Photo stack */
+    .stack { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+    .stack:focus-visible { outline: 2px solid #353D35; outline-offset: 10px; }
+    .stack-card {
+      position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+      user-select: none; pointer-events: none;
+      transition: transform .65s var(--spring), opacity .3s ease;
+    }
+    .stack-card[data-slot="0"] { z-index: 3; transform: rotate(3deg); }
+    .stack-card[data-slot="1"] { z-index: 2; transform: translate(-8%, 3%) rotate(-6deg); }
+    .stack-card[data-slot="2"] { z-index: 1; transform: translate(7%, 5%) rotate(8deg); }
+    /* Photos further down the pile wait hidden behind the third one */
+    .stack-card[data-slot="3"], .stack-card[data-slot="4"], .stack-card[data-slot="5"] {
+      z-index: 0; opacity: 0; transform: translate(7%, 5%) rotate(8deg);
+    }
+    @media (hover: hover) {
+      .stack:hover .stack-card[data-slot="0"]:not(.fly) { transform: translateY(-3%) rotate(1deg); }
+    }
+    .stack:active .stack-card[data-slot="0"]:not(.fly) { transform: scale(.97) rotate(2deg); transition-duration: .15s; }
+    .stack-card.fly {
+      transform: translate(-30%, -18%) rotate(-14deg) !important; opacity: .9;
+      transition: transform .32s cubic-bezier(.4, 0, .2, 1), opacity .32s ease;
+    }
+    @media (prefers-reduced-motion: reduce) { .stack-card { transition: none; } }
+    @media (prefers-reduced-motion: reduce) { .tick, .rise, .fade-in { animation: none; opacity: 1; transform: none; } }
+    /* Speech bubbles on the drawing (they take turns, see script) */
+    .bubble {
+      --r: -4deg;
+      position: absolute; left: 47%; top: -4%; width: max-content; max-width: 56%;
+      padding: .35em .6em .4em; border: 1.5px solid #353D35; border-radius: 1em;
+      background: #F7F6F5; text-align: center; line-height: 1.05;
+      font-size: clamp(13px, 7.2cqw, 24px); font-weight: 600;
+      transform-origin: left bottom;
+      box-shadow: 0 6px 14px -8px rgb(var(--ink) / .35);
+      opacity: 0; transform: rotate(var(--r)) scale(.6);
+      transition: opacity .2s ease, transform .55s var(--spring);
+      pointer-events: none;
+    }
+    .bubble.show { opacity: 1; transform: rotate(var(--r)) scale(1); }
+    .bubble::after {               /* tail pointing left, back at Brandon */
+      content: ""; position: absolute; left: -.42em; bottom: .7em; width: .8em; height: .8em;
+      background: #F7F6F5; border-left: 1.5px solid #353D35; border-bottom: 1.5px solid #353D35;
+      transform: rotate(45deg) skew(12deg, 12deg);
+    }
+    .bubble--caro { --r: 3deg; left: 43%; top: 0%; max-width: 56%; transform-origin: 25% 100%; }
+    .bubble--caro::after {         /* tail pointing down, at Caro */
+      left: max(.6em, 22%); bottom: -.44em; border-left: 0; border-right: 1.5px solid #353D35;
+      transform: rotate(45deg);
+    }
+    .bubble--thought {             /* thought bubble above Brandon's head */
+      --r: -2deg; left: 4%; top: auto; bottom: calc(100% + 1.1em); max-width: 74%;
+      border-radius: 1.6em; padding: .45em .8em .5em; transform-origin: 30% 120%;
+    }
+    .bubble--thought::before, .bubble--thought::after {
+      content: ""; position: absolute; background: #F7F6F5; border: 1.5px solid #353D35; border-radius: 999px; transform: none;
+    }
+    .bubble--thought::before { width: .6em; height: .6em; left: 30%; bottom: -.75em; }
+    .bubble--thought::after  { width: .34em; height: .34em; left: 24%; bottom: -1.25em; }
+    /* Short screens: no room above his head, so float it up and to the right instead */
+    @media (max-width: 1279px) and (max-height: 700px) {
+      .bubble--thought { left: 48%; bottom: auto; top: -8%; max-width: 56%; font-size: clamp(12px, 6.2cqw, 20px); transform-origin: 0 100%; }
+      .bubble--thought::before { left: -.45em; bottom: .15em; }
+      .bubble--thought::after  { left: -.95em; bottom: -.25em; }
+    }
+    @media (prefers-reduced-motion: reduce) { .bubble { transition: opacity .2s ease; transform: rotate(var(--r)); } }
+    /* Password gate */
+    html.locked main { display: none; }
+    html:not(.locked) #gate { display: none; }
+    .slot { transition: transform .35s var(--spring), box-shadow .2s ease; }
+    .slot.filled { transform: translateY(-2px); }
+    .pin-focus .slot.active { box-shadow: 0 0 0 2px #353D35, 0 8px 18px -6px rgb(var(--ink) / .18); }
+    .slot .dot { width: .7rem; height: .7rem; border-radius: 999px; background: #353D35; transform: scale(0); opacity: 0;
+                 transition: transform .35s var(--spring), opacity .15s ease; }
+    .slot.filled .dot { transform: scale(1); opacity: 1; }
+    .shake { animation: shake .45s cubic-bezier(.36,.07,.19,.97); }
+    @keyframes shake {
+      10%, 90% { transform: translateX(-2px); } 20%, 80% { transform: translateX(4px); }
+      30%, 50%, 70% { transform: translateX(-8px); } 40%, 60% { transform: translateX(8px); }
+    }
+    #gate.leaving { opacity: 0; transform: scale(.98); transition: opacity .35s ease, transform .35s ease; }
+  </style>
+</head>
+<body class="font-sans text-ink antialiased">
+  <div class="grain" aria-hidden="true"></div>
+
+  <!-- Password gate -->
+  <section id="gate" class="relative z-20 min-h-[100svh] flex flex-col items-center justify-center px-6 text-center">
+    <img src="brand_assets/bruvs-logo-transparent.png" alt="The Bruvs — Brandon &amp; Carolina" class="rise w-48 sm:w-64 h-auto select-none" draggable="false" style="animation-delay:.05s" />
+
+    <p class="rise mt-10 sm:mt-12 text-[0.66rem] sm:text-xs font-semibold uppercase tracking-[0.32em] text-ink-500" style="animation-delay:.15s">Enter the code</p>
+
+    <form id="gateForm" class="rise relative mt-5" style="animation-delay:.22s" autocomplete="off">
+      <label for="code" class="sr-only">Four-digit code</label>
+      <div id="pin" class="flex gap-3" aria-hidden="true">
+        <span class="slot tile w-14 h-16 sm:w-16 sm:h-[4.5rem] rounded-2xl flex items-center justify-center"><span class="dot"></span></span>
+        <span class="slot tile w-14 h-16 sm:w-16 sm:h-[4.5rem] rounded-2xl flex items-center justify-center"><span class="dot"></span></span>
+        <span class="slot tile w-14 h-16 sm:w-16 sm:h-[4.5rem] rounded-2xl flex items-center justify-center"><span class="dot"></span></span>
+        <span class="slot tile w-14 h-16 sm:w-16 sm:h-[4.5rem] rounded-2xl flex items-center justify-center"><span class="dot"></span></span>
+      </div>
+      <input id="code" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" autofocus
+        class="absolute inset-0 w-full h-full opacity-0 cursor-text caret-transparent" />
+    </form>
+
+
+    <p id="gateMsg" class="mt-4 min-h-[1.25rem] text-xs text-ink-500" aria-live="polite"></p>
+    <p class="rise mt-3 text-[0.66rem] font-semibold uppercase tracking-[0.28em] text-ink-300" style="animation-delay:.3s">
+      Hint: <span class="font-display italic normal-case tracking-normal text-base font-light text-ink-500">be intentional</span>
+    </p>
+  </section>
+
+  <main class="relative z-10 min-h-[100svh] flex flex-col items-center px-6 xl:justify-center xl:py-20" style="overflow-x:clip">
+    <!-- Small envelope button to the note page -->
+    <a href="note.html" aria-label="Read a note for Caro"
+      class="btn fade-in absolute z-20 top-3 left-3 sm:top-6 sm:left-6 xl:top-8 xl:left-8 inline-flex items-center justify-center gap-1.5 sm:gap-2 h-9 sm:h-11 px-2.5 sm:px-4 rounded-full border border-ink/20 bg-paper-50/80 text-ink hover:bg-paper-50 hover:border-ink/40 active:bg-paper-200"
+      style="animation-delay:.9s; box-shadow: 0 6px 16px -8px rgb(53 61 53 / .3)">
+      <svg class="w-[15px] h-[15px] sm:w-[18px] sm:h-[18px]" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 6.5 8.5 6.5 8.5-6.5"/></svg>
+      <span class="text-[0.56rem] sm:text-[0.66rem] font-semibold uppercase tracking-[0.16em] sm:tracking-[0.22em] translate-y-[1px]">A note</span>
+    </a>
+    <!-- Logo, date and countdown -->
+    <div class="flex-1 w-full flex flex-col items-center justify-center pt-[4svh] sm:flex-none sm:pt-20 xl:p-0">
+      <h1 class="rise" style="animation-delay:.05s">
+        <span class="sr-only">The Bruvs — Brandon &amp; Carolina</span>
+        <img src="brand_assets/bruvs-logo-transparent.png" alt="" class="w-44 [@media(max-width:639px)_and_(min-height:740px)]:w-56 sm:w-80 md:w-[26rem] h-auto select-none" draggable="false" />
+      </h1>
+
+      <h2 class="rise mt-6 sm:mt-14 font-display text-[1.6rem] min-[400px]:text-[1.75rem] sm:text-4xl font-light text-ink text-center" style="animation-delay:.2s; letter-spacing:-0.03em; line-height:1.2; text-wrap:balance">
+        Days till we see each other!
+      </h2>
+
+      <!-- Countdown -->
+      <section id="countdown" aria-live="polite" aria-label="Time remaining"
+        class="rise mt-5 sm:mt-12 grid grid-cols-4 gap-2 sm:gap-5 w-full max-w-3xl" style="animation-delay:.35s">
+        <div class="tile rounded-2xl sm:rounded-3xl py-4 sm:py-8 flex flex-col items-center overflow-hidden">
+          <span data-unit="days" class="num font-display font-light text-[2.6rem] sm:text-6xl md:text-7xl leading-none">00</span>
+          <span class="mt-2.5 sm:mt-3 text-[0.58rem] sm:text-xs font-semibold uppercase tracking-[0.22em] sm:tracking-[0.28em] text-ink-500">Days</span>
+        </div>
+        <div class="tile rounded-2xl sm:rounded-3xl py-4 sm:py-8 flex flex-col items-center overflow-hidden">
+          <span data-unit="hours" class="num font-display font-light text-[2.6rem] sm:text-6xl md:text-7xl leading-none">00</span>
+          <span class="mt-2.5 sm:mt-3 text-[0.58rem] sm:text-xs font-semibold uppercase tracking-[0.22em] sm:tracking-[0.28em] text-ink-500">Hours</span>
+        </div>
+        <div class="tile rounded-2xl sm:rounded-3xl py-4 sm:py-8 flex flex-col items-center overflow-hidden">
+          <span data-unit="minutes" class="num font-display font-light text-[2.6rem] sm:text-6xl md:text-7xl leading-none">00</span>
+          <span class="mt-2.5 sm:mt-3 text-[0.58rem] sm:text-xs font-semibold uppercase tracking-[0.22em] sm:tracking-[0.28em] text-ink-500">Min</span>
+        </div>
+        <div class="tile rounded-2xl sm:rounded-3xl py-4 sm:py-8 flex flex-col items-center overflow-hidden">
+          <span data-unit="seconds" class="num font-display font-light text-[2.6rem] sm:text-6xl md:text-7xl leading-none">00</span>
+          <span class="mt-2.5 sm:mt-3 text-[0.58rem] sm:text-xs font-semibold uppercase tracking-[0.22em] sm:tracking-[0.28em] text-ink-500">Sec</span>
+        </div>
+      </section>
+
+      <!-- Shown when the countdown reaches zero -->
+      <section id="arrived" hidden class="mt-10 sm:mt-12 text-center">
+        <p class="font-display font-light text-5xl sm:text-7xl" style="letter-spacing:-0.03em">It’s time.</p>
+      </section>
+
+      <p id="local" class="rise mt-3 sm:mt-8 text-xs sm:text-sm text-ink-500 text-center" style="animation-delay:.45s; text-wrap:balance"></p>
+    </div>
+
+    <!-- Bottom row on phones/tablets: drawing flush bottom-left, photo stack on the right.
+         Sizes follow the screen height so everything fits without scrolling.
+         On wide screens both are pinned to the page corners instead. -->
+    <div class="self-stretch -mx-6 flex items-end justify-between gap-2 mt-4 sm:flex-1 sm:mt-16 xl:contents">
+      <div class="fade-in relative shrink-0 w-[min(52vw,calc((100svh-330px)*0.74))] sm:w-80
+                  xl:absolute xl:left-0 xl:bottom-0 xl:m-0 xl:w-[min(440px,calc(50vw-408px))]"
+        style="animation-delay:.65s; container-type:inline-size">
+        <img src="brand_assets/caro-and-brandon-ink.png" alt="Line drawing of Brandon and Carolina"
+          class="block w-full h-auto select-none pointer-events-none" draggable="false" />
+        <!-- Speech bubbles: Brandon, then Caro, then a pause, on a loop -->
+        <p id="bubbleBrandon" class="bubble font-hand text-ink">Barney wishes he was as cool as me</p>
+        <p id="bubbleCaro" class="bubble bubble--caro font-hand text-ink"></p>
+        <p id="thoughtBrandon" class="bubble bubble--thought font-hand text-ink">I wonder if she’s bringing Sally with her to California?</p>
+      </div>
+
+      <!-- Click/tap the stack to send the top photo to the back -->
+      <div class="fade-in shrink-0 self-center flex flex-col items-center mr-[7vw] w-[min(37vw,calc((100svh-400px)*0.72))] sm:w-64 sm:mr-12
+                  xl:absolute xl:right-[4vw] xl:top-[9vh] xl:m-0 xl:self-auto xl:w-[min(300px,calc(50vw-450px))]"
+        style="animation-delay:.75s">
+        <button id="stack" type="button" aria-label="Show next photo" class="stack relative block w-full aspect-[5/6] rounded-sm">
+          <img src="brand_assets/polaroid-web.jpg" alt="Brandon and Carolina taking a mirror selfie"
+            class="stack-card polaroid" data-slot="0" draggable="false" />
+          <img src="brand_assets/mirror-web.jpg" alt="Brandon and Carolina in a mirror"
+            class="stack-card polaroid" data-slot="1" draggable="false" />
+          <img src="brand_assets/hike-web.jpg" alt="Brandon and Carolina on their first hike"
+            class="stack-card polaroid" data-slot="2" draggable="false" />
+          <img src="brand_assets/tiramisu-web.jpg" alt="Brandon and Carolina smiling in the kitchen"
+            class="stack-card polaroid" data-slot="3" draggable="false" />
+          <img src="brand_assets/cruces-web.jpg" alt="Brandon and Carolina taking a selfie in Las Cruces"
+            class="stack-card polaroid" data-slot="4" draggable="false" />
+          <img src="brand_assets/farm-web.jpg" alt="Brandon and Carolina close-up selfie at the farm"
+            class="stack-card polaroid" data-slot="5" draggable="false" />
+        </button>
+        <p class="mt-6 sm:mt-10 text-[0.58rem] sm:text-[0.65rem] font-semibold uppercase tracking-[0.28em] text-ink-300 select-none whitespace-nowrap" aria-hidden="true">Tap for more</p>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    // Speech bubbles: a little back-and-forth, then a 10s thought bubble, forever
+    function startBubbles() {
+      const who = { brandon: document.getElementById('bubbleBrandon'), caro: document.getElementById('bubbleCaro') };
+      const thought = document.getElementById('thoughtBrandon');
+      const SCRIPT = [
+        ['brandon', 'Barney wishes he was as cool as me'],
+        ['caro',    'Barney’s way cooler than you...'],
+        ['brandon', 'Caro!?'],
+        ['caro',    'Yes?'],
+        ['brandon', 'Sucks!'],
+        ['caro',    'Ima drop kick you...'],
+      ];
+      const GAP = 800, PAUSE = 10000;
+      const showFor = text => Math.min(5500, Math.max(3000, 1800 + text.length * 90)); // longer lines stay up longer
+      const wait = ms => new Promise(r => setTimeout(r, ms));
+      (async () => {
+        await wait(1200);                       // let the page settle in first
+        while (true) {
+          for (const [person, text] of SCRIPT) {
+            const el = who[person];
+            el.textContent = text;
+            el.classList.add('show');    await wait(showFor(text));
+            el.classList.remove('show'); await wait(GAP);
+          }
+          // Between rounds: Brandon wonders for a while, then the conversation starts over
+          thought.classList.add('show');    await wait(PAUSE);
+          thought.classList.remove('show'); await wait(GAP + 300);
+        }
+      })();
+    }
+
+    // Password gate. Only a SHA-256 hash of the code is stored here, not the code itself.
+    (() => {
+      const CODE_HASHES = [   // either code unlocks the page
+        '3bac6e430dd30be56abcb3237f2da29aa9dce131ff0ad153c9944a8de5ca3af5',
+        '9af15b336e6a9619928537df30b2e6a2376569fcf9d7e773eccede65606529a0',
+      ];
+      const root = document.documentElement;
+      if (!root.classList.contains('locked')) { startBubbles(); return; }
+
+      const gate = document.getElementById('gate');
+      const form = document.getElementById('gateForm');
+      const input = document.getElementById('code');
+      const pin = document.getElementById('pin');
+      const slots = [...pin.children];
+      const msg = document.getElementById('gateMsg');
+
+      // Small self-contained SHA-256, so the check works on any address (http or https)
+      const sha256 = str => {
+        const K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+        let H = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+        const bytes = [...new TextEncoder().encode(str)], bitLen = bytes.length * 8;
+        bytes.push(0x80);
+        while (bytes.length % 64 !== 56) bytes.push(0);
+        for (let i = 7; i >= 0; i--) bytes.push(i > 3 ? 0 : (bitLen >>> (i * 8)) & 0xff);
+        const rotr = (x, n) => (x >>> n) | (x << (32 - n));
+        for (let o = 0; o < bytes.length; o += 64) {
+          const W = [];
+          for (let i = 0; i < 64; i++) {
+            if (i < 16) W[i] = (bytes[o+i*4] << 24) | (bytes[o+i*4+1] << 16) | (bytes[o+i*4+2] << 8) | bytes[o+i*4+3];
+            else {
+              const s0 = rotr(W[i-15], 7) ^ rotr(W[i-15], 18) ^ (W[i-15] >>> 3);
+              const s1 = rotr(W[i-2], 17) ^ rotr(W[i-2], 19) ^ (W[i-2] >>> 10);
+              W[i] = (W[i-16] + s0 + W[i-7] + s1) | 0;
+            }
+          }
+          let [a, b, c, d, e, f, g, h] = H;
+          for (let i = 0; i < 64; i++) {
+            const t1 = (h + (rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25)) + ((e & f) ^ (~e & g)) + K[i] + W[i]) | 0;
+            const t2 = ((rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22)) + ((a & b) ^ (a & c) ^ (b & c))) | 0;
+            h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
+          }
+          H = H.map((v, i) => (v + [a, b, c, d, e, f, g, h][i]) | 0);
+        }
+        return H.map(v => (v >>> 0).toString(16).padStart(8, '0')).join('');
+      };
+      const render = () => {
+        const n = input.value.length;
+        slots.forEach((el, i) => {
+          el.classList.toggle('filled', i < n);
+          el.classList.toggle('active', i === Math.min(n, slots.length - 1));
+        });
+      };
+      const fail = text => {
+        pin.classList.remove('shake'); void pin.offsetWidth; pin.classList.add('shake');
+        msg.textContent = text;
+      };
+
+      input.addEventListener('focus', () => form.classList.add('pin-focus'));
+      input.addEventListener('blur', () => form.classList.remove('pin-focus'));
+      // Checks automatically once the 4th digit is typed
+      input.addEventListener('input', () => {
+        input.value = input.value.replace(/\D/g, '').slice(0, 4);
+        msg.textContent = '';
+        render();
+        if (input.value.length < 4) return;
+        if (CODE_HASHES.includes(sha256(input.value))) {
+          try { localStorage.setItem('bruvs-unlocked', '1'); } catch {}
+          input.blur();
+          gate.classList.add('leaving');
+          setTimeout(() => { root.classList.remove('locked'); startBubbles(); }, 350);
+        } else {
+          // Wrong code: shake, then clear so they start over
+          fail('Not quite. Try again.');
+          setTimeout(() => { input.value = ''; render(); input.focus(); }, 450);
+        }
+      });
+
+      form.addEventListener('submit', e => e.preventDefault());
+      render();
+    })();
+
+    // Thursday, December 17, 2026, 10:15 AM Pacific Standard Time (UTC−8)
+    const TARGET = new Date('2026-12-17T10:15:00-08:00').getTime();
+
+    const els = {};
+    document.querySelectorAll('[data-unit]').forEach(el => (els[el.dataset.unit] = el));
+    const pad = n => String(n).padStart(2, '0');
+
+    function set(unit, value) {
+      const el = els[unit];
+      if (el.textContent === value) return;
+      el.textContent = value;
+      el.classList.remove('tick'); void el.offsetWidth; el.classList.add('tick');
+    }
+
+    function update() {
+      const diff = TARGET - Date.now();
+      if (diff <= 0) {
+        document.getElementById('countdown').hidden = true;
+        document.getElementById('arrived').hidden = false;
+        return false;
+      }
+      const s = Math.floor(diff / 1000);
+      set('days', pad(Math.floor(s / 86400)));
+      set('hours', pad(Math.floor((s % 86400) / 3600)));
+      set('minutes', pad(Math.floor((s % 3600) / 60)));
+      set('seconds', pad(s % 60));
+      return true;
+    }
+
+    if (update()) {
+      const timer = setInterval(() => { if (!update()) clearInterval(timer); }, 1000);
+    }
+
+    // Show the moment in the visitor's own time zone if it isn't Pacific
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const pacificOffset = new Date(TARGET).toLocaleString('en-US', { timeZone: 'America/Los_Angeles' });
+    const localOffset = new Date(TARGET).toLocaleString('en-US');
+    if (pacificOffset !== localOffset) {
+      const local = new Date(TARGET).toLocaleString(undefined, {
+        weekday: 'long', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short',
+      });
+      document.getElementById('local').textContent = `That’s ${local} where you are.`;
+    }
+
+    // Photo stack: each click sends the top photo to the back
+    const stack = document.getElementById('stack');
+    const cards = [...stack.querySelectorAll('.stack-card')];
+    let shuffling = false;
+    stack.addEventListener('click', () => {
+      if (shuffling) return;
+      shuffling = true;
+      const top = cards.find(c => c.dataset.slot === '0');
+      top.classList.add('fly');
+      setTimeout(() => {
+        cards.forEach(c => { const s = +c.dataset.slot; c.dataset.slot = s === 0 ? cards.length - 1 : s - 1; });
+        top.classList.remove('fly');
+        setTimeout(() => (shuffling = false), 250);
+      }, 320);
+    });
+
+  </script>
+</body>
+</html>

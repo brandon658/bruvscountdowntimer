@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script>
+    // Same lock as the countdown: if this device hasn't entered the code, send it there first
+    try { if (localStorage.getItem('bruvs-unlocked') !== '1') location.replace('index.html'); }
+    catch { location.replace('index.html'); }
+  </script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>The Bruvs · A note for Caro</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="brand_assets/favicon-32.png" />
+  <link rel="icon" type="image/png" sizes="512x512" href="brand_assets/favicon-512.png" />
+  <link rel="apple-touch-icon" href="brand_assets/apple-touch-icon.png" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;1,9..144,300&family=Josefin+Sans:wght@400;600;700&family=Permanent+Marker&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            ink:   { DEFAULT: '#353D35', 700: '#2A312A', 500: '#4E584E', 300: '#8A938A', 100: '#D9DCD7' },
+            paper: { DEFAULT: '#EFEDED', 50: '#F7F6F5', 200: '#E4E2E0' },
+          },
+          fontFamily: {
+            display: ['Fraunces', 'Georgia', 'serif'],
+            sans: ['"Josefin Sans"', 'system-ui', 'sans-serif'],
+            marker: ['"Permanent Marker"', 'cursive'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    :root { --ink: 53 61 53; --spring: cubic-bezier(.34, 1.56, .64, 1); }
+    html { height: 100%; background-color: #EFEDED; }
+    body {
+      min-height: 100%; background-repeat: no-repeat; background-color: #EFEDED; line-height: 1.7;
+      background-image:
+        radial-gradient(60rem 40rem at 15% -10%, rgb(255 255 255 / .75), transparent 60%),
+        radial-gradient(50rem 35rem at 110% 110%, rgb(var(--ink) / .10), transparent 60%),
+        radial-gradient(30rem 30rem at 85% 10%, rgb(var(--ink) / .05), transparent 70%);
+    }
+    .grain {
+      position: fixed; inset: 0; pointer-events: none; z-index: 1; opacity: .35; mix-blend-mode: multiply;
+      background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.21  0 0 0 0 0.24  0 0 0 0 0.21  0 0 0 .55 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+    }
+    /* The note: a plain index card stuck on with a strip of tape */
+    .card {
+      position: relative;
+      background: linear-gradient(180deg, #FBFAF8 0%, #F3F1EE 100%);
+      box-shadow:
+        0 1px 0 rgb(255 255 255 / .9) inset,
+        0 1px 2px rgb(var(--ink) / .08),
+        0 14px 26px -12px rgb(var(--ink) / .2),
+        0 40px 70px -30px rgb(var(--ink) / .28);
+      transform: rotate(-1.4deg);
+    }
+    .tape {
+      position: absolute; top: -14px; left: 50%; width: 120px; height: 30px;
+      transform: translateX(-50%) rotate(3deg);
+      background: rgb(214 205 184 / .75);          /* masking tape */
+      box-shadow: 0 1px 2px rgb(var(--ink) / .12);
+      clip-path: polygon(2% 0, 98% 4%, 100% 50%, 97% 100%, 3% 96%, 0 50%);
+    }
+    .rise { opacity: 0; transform: translateY(14px); animation: rise .9s var(--spring) forwards; }
+    @keyframes rise { to { opacity: 1; transform: none; } }
+    .card.rise { animation-name: rise-card; }
+    @keyframes rise-card { to { opacity: 1; transform: rotate(-1.4deg); } }
+    .back { transition: transform .35s var(--spring), opacity .2s ease; }
+    .back:hover { transform: translateX(-3px); }
+    .back:active { transform: translateX(0) scale(.97); }
+    .back:focus-visible { outline: 2px solid #353D35; outline-offset: 4px; }
+    @media (prefers-reduced-motion: reduce) { .rise { animation: none; opacity: 1; transform: none; } .card.rise { transform: rotate(-1.4deg); } }
+  </style>
+</head>
+<body class="font-sans text-ink antialiased">
+  <div class="grain" aria-hidden="true"></div>
+
+  <main class="relative z-10 min-h-[100svh] flex flex-col items-center justify-center px-5 py-12 sm:py-16">
+    <a href="index.html"
+      class="back rise inline-flex items-center gap-2 rounded-full border border-ink/20 bg-paper-50/70 px-4 py-2.5 text-[0.68rem] font-semibold uppercase tracking-[0.22em] text-ink hover:bg-paper-50 hover:border-ink/40 active:bg-paper-200"
+      style="box-shadow: 0 6px 16px -8px rgb(53 61 53 / .25)">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m11 18-6-6 6-6"/></svg>
+      Back to the countdown
+    </a>
+
+    <article class="card rise mt-10 sm:mt-12 w-full max-w-lg rounded-[3px] px-7 sm:px-11 pt-10 sm:pt-12 pb-9 sm:pb-11" style="animation-delay:.1s">
+      <span class="tape" aria-hidden="true"></span>
+      <h1 class="sr-only">A note for Caro</h1>
+      <p class="font-marker text-[1.9rem] sm:text-[2.2rem] text-ink leading-none">Caro!</p>
+      <p class="mt-5 font-marker text-[1.15rem] sm:text-[1.35rem] text-ink" style="line-height:1.55">
+        I can’t wait for you to come to California and meet my family, friends, and church fam! I am beyond blessed to have you in my life and can’t wait to make more memories together with you!
+      </p>
+    </article>
+
+    <!-- Verse -->
+    <figure class="rise mt-10 sm:mt-12 max-w-md text-center" style="animation-delay:.25s">
+      <blockquote class="font-sans font-semibold uppercase text-sm sm:text-base tracking-[0.12em] text-ink" style="line-height:1.6; text-wrap:balance">
+        “I thank my God every time I remember you.”
+      </blockquote>
+      <figcaption class="mt-2 font-marker text-base sm:text-lg text-ink-500">Philippians 1:3</figcaption>
+    </figure>
+  </main>
+</body>
+</html>

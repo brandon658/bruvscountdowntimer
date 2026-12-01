@@ -1,0 +1,14 @@
+# Local dev artifacts
+temporary screenshots/
+node_modules/
+.DS_Store
+
+# Full-resolution source photos (site uses the *-web.jpg versions)
+brand_assets/1st hike.png
+brand_assets/Cruces.png
+brand_assets/Farm.png
+brand_assets/Tiramisu.png
+brand_assets/caro and brandon.png
+brand_assets/mirror.png
+brand_assets/polaroid.png
+brand_assets/bruvs logo.png
